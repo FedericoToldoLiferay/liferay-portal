@@ -601,3 +601,79 @@ test(
 		).toContainText('Pending');
 	}
 );
+
+test(
+	'A product relation type with a script as its name can be created and used',
+	{tag: ['@COMMERCE-11736']},
+	async ({
+		apiHelpers,
+		commerceAdminProductDetailsPage,
+		commerceAdminProductDetailsProductRelationsPage,
+		commerceAdminProductPage,
+		page,
+		productRelationTypesSystemSettingPage,
+	}) => {
+		const customType = `<script>alert(1);</script> ${getRandomInt()}`;
+		const dialogMessages: string[] = [];
+		const relationIds = new Set<number>();
+
+		page.on('dialog', async (dialog) => {
+			dialogMessages.push(dialog.message());
+
+			await dialog.dismiss();
+		});
+
+		try {
+			await productRelationTypesSystemSettingPage.addType(customType);
+
+			const {relatedProduct, sourceProduct} =
+				await postProducts(apiHelpers);
+
+			await commerceAdminProductPage.gotoProduct(
+				sourceProduct.name.en_US
+			);
+
+			await commerceAdminProductDetailsPage.goToProductRelations();
+
+			await commerceAdminProductDetailsProductRelationsPage.addProductRelation(
+				customType,
+				relatedProduct.name.en_US
+			);
+
+			const {items} =
+				await apiHelpers.headlessCommerceAdminCatalog.getProductRelatedProducts(
+					sourceProduct.productId
+				);
+
+			for (const item of items) {
+				relationIds.add(item.id);
+			}
+
+			await page.reload();
+
+			await commerceAdminProductDetailsPage.goToProductRelations();
+
+			await expect(
+				commerceAdminProductDetailsProductRelationsPage.productRelationRow(
+					relatedProduct.name.en_US,
+					customType
+				)
+			).toBeVisible();
+
+			expect(dialogMessages).toEqual([]);
+		}
+		finally {
+
+			// Deleting a relation whose type is no longer registered fails, so
+			// delete the relation before the type
+
+			for (const relationId of relationIds) {
+				await apiHelpers.headlessCommerceAdminCatalog.deleteRelatedProduct(
+					String(relationId)
+				);
+			}
+
+			await productRelationTypesSystemSettingPage.deleteType(customType);
+		}
+	}
+);
