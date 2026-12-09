@@ -10,6 +10,8 @@ import {commercePagesTest} from '../../../../fixtures/commercePagesTest';
 import {dataApiHelpersTest} from '../../../../fixtures/dataApiHelpersTest';
 import {loginTest} from '../../../../fixtures/loginTest';
 import {DataApiHelpers} from '../../../../helpers/ApiHelpers';
+import {CommerceAdminChannelDetailsPage} from '../../../../pages/commerce/commerce-channel-web/commerceAdminChannelDetailsPage';
+import {CommerceAdminChannelsPage} from '../../../../pages/commerce/commerce-channel-web/commerceAdminChannelsPage';
 import {clickAndExpectToBeVisible} from '../../../../utils/clickAndExpectToBeVisible';
 import {getRandomInt} from '../../../../utils/getRandomInt';
 import getRandomString from '../../../../utils/getRandomString';
@@ -31,6 +33,8 @@ let catalog: {id: number};
 let channel: {id: number; name: string};
 let setupData: Array<{id: number | string; type: string}>;
 let site: Site;
+
+const activatedPaymentMethods: string[] = [];
 
 test.afterAll(async ({browser}) => {
 	const page = await browser.newPage();
@@ -61,6 +65,27 @@ test.afterEach(async ({browser}) => {
 			apiHelpers.headlessCommerceAdminOrder.deleteOrder(order.id)
 		)
 	);
+
+	if (activatedPaymentMethods.length) {
+		const commerceAdminChannelDetailsPage =
+			new CommerceAdminChannelDetailsPage(page);
+		const commerceAdminChannelsPage = new CommerceAdminChannelsPage(page);
+
+		await commerceAdminChannelsPage.goto();
+
+		await (
+			await commerceAdminChannelsPage.channelsTableRowLink(channel.name)
+		).click();
+
+		for (const paymentMethod of activatedPaymentMethods) {
+			await commerceAdminChannelDetailsPage.deactivateChannelConfiguration(
+				paymentMethod,
+				'Payment Methods'
+			);
+		}
+
+		activatedPaymentMethods.length = 0;
+	}
 
 	await page.close();
 });
@@ -1989,6 +2014,8 @@ test(
 			'Payment Methods'
 		);
 
+		activatedPaymentMethods.push('Money Order');
+
 		await (
 			await commerceAdminChannelDetailsPage.generalCommerceAdminChannelTableLink(
 				'Money Order'
@@ -2247,6 +2274,8 @@ test(
 			'Money Order',
 			'Payment Methods'
 		);
+
+		activatedPaymentMethods.push('Money Order');
 		await (
 			await commerceAdminChannelDetailsPage.generalCommerceAdminChannelTableLink(
 				'Money Order'
@@ -2368,6 +2397,8 @@ test(
 			'Money Order',
 			'Payment Methods'
 		);
+
+		activatedPaymentMethods.push('Money Order');
 		await (
 			await commerceAdminChannelDetailsPage.generalCommerceAdminChannelTableLink(
 				'Money Order'
@@ -2486,6 +2517,8 @@ test(
 			'Money Order',
 			'Payment Methods'
 		);
+
+		activatedPaymentMethods.push('Money Order');
 		await (
 			await commerceAdminChannelDetailsPage.generalCommerceAdminChannelTableLink(
 				'Money Order'
