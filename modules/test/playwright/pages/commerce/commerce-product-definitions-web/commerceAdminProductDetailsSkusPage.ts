@@ -49,6 +49,7 @@ export class CommerceAdminProductDetailsSkusPage extends CommerceDNDTablePage {
 	readonly skuTab: (tabName: string) => Locator;
 	readonly skusLink: Locator;
 	readonly skusTable: Locator;
+	readonly skusTableStatus: (status: string) => Locator;
 	readonly skusTableRowBasePrice: (price: string) => Promise<Locator>;
 	readonly skusTableRow: (
 		colPosition: number,
@@ -211,6 +212,8 @@ export class CommerceAdminProductDetailsSkusPage extends CommerceDNDTablePage {
 		this.skusTable = page.locator(
 			'#_com_liferay_commerce_product_definitions_web_internal_portlet_CPDefinitionsPortlet_fm .fds table'
 		);
+		this.skusTableStatus = (status: string) =>
+			this.skusTable.getByRole('row').getByText(status, {exact: true});
 		this.skusTableRow = async (
 			colPosition: number,
 			value: number | string,

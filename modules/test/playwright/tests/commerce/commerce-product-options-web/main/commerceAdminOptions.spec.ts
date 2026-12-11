@@ -10,8 +10,10 @@ import {expect, mergeTests} from '@playwright/test';
 import {commercePagesTest} from '../../../../fixtures/commercePagesTest';
 import {dataApiHelpersTest} from '../../../../fixtures/dataApiHelpersTest';
 import {loginTest} from '../../../../fixtures/loginTest';
+import {clickAndExpectToBeVisible} from '../../../../utils/clickAndExpectToBeVisible';
 import getRandomString from '../../../../utils/getRandomString';
 import {waitForAlert} from '../../../../utils/waitForAlert';
+import {createProductWithOptions} from '../../utils/commerce';
 
 export const test = mergeTests(
 	commercePagesTest,
@@ -238,5 +240,83 @@ test(
 		await commerceAdminProductDetailsProductOptionsPage.deleteMenuItem.click();
 
 		await waitForAlert(page);
+	}
+);
+
+test(
+	'Product option can be deleted after generating all its SKUs',
+	{tag: ['@LPD-120181']},
+	async ({
+		apiHelpers,
+		commerceAdminProductDetailsPage,
+		commerceAdminProductDetailsProductOptionsPage,
+		commerceAdminProductDetailsSkusPage,
+		commerceAdminProductPage,
+		page,
+	}) => {
+		await page.goto('/');
+
+		const catalog =
+			await apiHelpers.headlessCommerceAdminCatalog.postCatalog();
+
+		// Generate all SKU combinations
+
+		const {product, productOptions} = await createProductWithOptions(
+			apiHelpers,
+			commerceAdminProductPage,
+			{
+				catalogId: catalog.id,
+				name: getRandomString(),
+				optionSpecs: [
+					{
+						fieldType: 'select',
+						name: getRandomString(),
+						required: true,
+						skuContributor: true,
+						values: [1, 2].map((priority) => ({
+							key: `value${priority}`,
+							name: getRandomString(),
+						})),
+					},
+				],
+			}
+		);
+
+		const optionName = productOptions[0].name['en_US'];
+
+		await commerceAdminProductDetailsPage.goToProductSkus();
+
+		await expect(
+			commerceAdminProductDetailsSkusPage.skusTableStatus('Inactive')
+		).toHaveCount(0);
+
+		// Delete the option
+
+		await commerceAdminProductDetailsPage.goToProductOptions();
+
+		await clickAndExpectToBeVisible({
+			autoClick: true,
+			target: commerceAdminProductDetailsProductOptionsPage.deleteMenuItem,
+			trigger:
+				commerceAdminProductDetailsProductOptionsPage.optionActionsButton(
+					optionName
+				),
+		});
+
+		await waitForAlert(page);
+
+		await expect(
+			commerceAdminProductDetailsProductOptionsPage.optionLink(optionName)
+		).toHaveCount(0);
+
+		// Check that the product is still listed and its SKUs are inactive
+
+		await commerceAdminProductPage.gotoProduct(product.name['en_US']);
+
+		await commerceAdminProductDetailsPage.goToProductSkus();
+
+		await expect(
+			commerceAdminProductDetailsSkusPage.skusTableStatus('Inactive')
+		).toHaveCount(product.skus.length);
 	}
 );
