@@ -8,6 +8,7 @@ dependencies {
 	testIntegrationImplementation project(":apps:commerce:commerce-notification-api")
 	testIntegrationImplementation project(":apps:commerce:commerce-notification-test-util")
 	testIntegrationImplementation project(":apps:commerce:commerce-product-api")
+	testIntegrationImplementation project(":apps:commerce:commerce-product-test-util")
 	testIntegrationImplementation project(":apps:commerce:commerce-test-util")
 	testIntegrationImplementation project(":apps:notification:notification-api")
 	testIntegrationImplementation project(":apps:object:object-api")
