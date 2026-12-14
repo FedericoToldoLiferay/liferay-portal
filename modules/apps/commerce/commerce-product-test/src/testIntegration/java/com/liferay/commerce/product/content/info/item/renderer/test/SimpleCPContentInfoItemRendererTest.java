@@ -141,11 +141,11 @@ public class SimpleCPContentInfoItemRendererTest {
 		themeDisplay.setRequest(mockHttpServletRequest);
 		themeDisplay.setResponse(mockHttpServletResponse);
 
-		UnsyncStringWriter unsyncStringWriter = new UnsyncStringWriter();
-
 		CPContentInfoItemRenderer cpContentInfoItemRenderer =
 			_cpContentInfoItemRendererRegistry.getCPContentInfoItemRenderer(
 				SimpleCPTypeConstants.NAME);
+
+		UnsyncStringWriter unsyncStringWriter = new UnsyncStringWriter();
 
 		cpContentInfoItemRenderer.render(
 			mockHttpServletRequest,
