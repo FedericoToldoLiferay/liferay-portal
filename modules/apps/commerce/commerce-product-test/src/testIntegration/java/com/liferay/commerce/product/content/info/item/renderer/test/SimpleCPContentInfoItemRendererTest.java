@@ -39,7 +39,6 @@ import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
-
 import org.frutilla.FrutillaRule;
 
 import org.junit.Assert;

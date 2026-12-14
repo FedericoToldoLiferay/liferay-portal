@@ -191,7 +191,6 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 	}
 
 	private AccountEntry _accountEntry;
-
 	private CommerceChannel _commerceChannel;
 	private CommerceCurrency _commerceCurrency;
 
