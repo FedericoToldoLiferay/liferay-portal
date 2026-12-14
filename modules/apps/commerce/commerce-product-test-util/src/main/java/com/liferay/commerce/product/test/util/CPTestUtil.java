@@ -18,8 +18,10 @@ import com.liferay.commerce.price.list.model.CommercePriceList;
 import com.liferay.commerce.price.list.service.CommercePriceEntryLocalServiceUtil;
 import com.liferay.commerce.price.list.service.CommercePriceListLocalServiceUtil;
 import com.liferay.commerce.product.configuration.CPOptionConfiguration;
+import com.liferay.commerce.product.constants.CPAttachmentFileEntryConstants;
 import com.liferay.commerce.product.constants.CPConstants;
 import com.liferay.commerce.product.constants.CPInstanceConstants;
+import com.liferay.commerce.product.model.CPAttachmentFileEntry;
 import com.liferay.commerce.product.model.CPDefinition;
 import com.liferay.commerce.product.model.CPDefinitionOptionRel;
 import com.liferay.commerce.product.model.CPDefinitionOptionValueRel;
@@ -30,6 +32,7 @@ import com.liferay.commerce.product.model.CPOptionCategory;
 import com.liferay.commerce.product.model.CPOptionValue;
 import com.liferay.commerce.product.model.CPSpecificationOption;
 import com.liferay.commerce.product.model.CommerceCatalog;
+import com.liferay.commerce.product.service.CPAttachmentFileEntryLocalServiceUtil;
 import com.liferay.commerce.product.service.CPDefinitionLocalServiceUtil;
 import com.liferay.commerce.product.service.CPDefinitionOptionRelLocalServiceUtil;
 import com.liferay.commerce.product.service.CPDefinitionOptionValueRelLocalServiceUtil;
@@ -51,6 +54,7 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.module.configuration.ConfigurationException;
 import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.SearchContext;
+import com.liferay.portal.kernel.service.ClassNameLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -116,6 +120,27 @@ public class CPTestUtil {
 				groupId, serviceContext.getUserId(), commerceCurrency.getCode(),
 				RandomTestUtil.randomString(), type, serviceContext);
 		}
+	}
+
+	public static CPAttachmentFileEntry addCDNCPAttachmentFileEntry(
+			long groupId, long userId, long cpDefinitionId, String cdnURL,
+			String title)
+		throws PortalException {
+
+		Calendar calendar = CalendarFactoryUtil.getCalendar();
+
+		return CPAttachmentFileEntryLocalServiceUtil.addCPAttachmentFileEntry(
+			RandomTestUtil.randomString(), userId, groupId,
+			ClassNameLocalServiceUtil.getClassNameId(CPDefinition.class),
+			cpDefinitionId, 0, true, cdnURL, calendar.get(Calendar.MONTH),
+			calendar.get(Calendar.DATE), calendar.get(Calendar.YEAR),
+			calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE),
+			0, 0, 0, 0, 0, true, true,
+			HashMapBuilder.put(
+				LocaleUtil.US, title
+			).build(),
+			null, 0, CPAttachmentFileEntryConstants.TYPE_IMAGE,
+			ServiceContextTestUtil.getServiceContext(groupId));
 	}
 
 	public static CPDefinition addCPDefinition(long groupId)
