@@ -634,8 +634,7 @@ public class CommerceNotificationTest {
 		_assertEscaped(body, commerceAddress.getStreet1());
 		_assertEscaped(body, commerceAddress.getStreet2());
 		_assertEscaped(
-			body,
-			commerceOrderItem.getName(LocaleUtil.getSiteDefault()));
+			body, commerceOrderItem.getName(LocaleUtil.getSiteDefault()));
 		_assertEscaped(body, commerceOrderItem.getSku());
 
 		String subject = commerceNotificationQueueEntry.getSubject();
