@@ -11,13 +11,16 @@ import com.liferay.commerce.account.test.util.CommerceAccountTestUtil;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.model.CommerceOrder;
+import com.liferay.commerce.model.CommerceOrderItem;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.service.CommerceOrderItemLocalService;
 import com.liferay.commerce.test.util.CommerceTestUtil;
 import com.liferay.notification.context.NotificationContextBuilder;
 import com.liferay.notification.term.evaluator.NotificationTermEvaluatorTracker;
 import com.liferay.notification.type.util.NotificationTypeUtil;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
@@ -112,9 +115,32 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 		CommerceTestUtil.updateBackOrderCPDefinitionInventory(
 			cpInstance.getCPDefinition());
 
-		CommerceTestUtil.addCommerceOrderItem(
-			commerceOrder.getCommerceOrderId(), cpInstance.getCPInstanceId(),
-			BigDecimal.TEN);
+		CommerceOrderItem commerceOrderItem =
+			CommerceTestUtil.addCommerceOrderItem(
+				commerceOrder.getCommerceOrderId(),
+				cpInstance.getCPInstanceId(), BigDecimal.TEN);
+
+		String name = _getMarkup();
+
+		commerceOrderItem.setName(name, _user.getLocale());
+
+		String sku = _getMarkup();
+
+		commerceOrderItem.setSku(sku);
+
+		_commerceOrderItemLocalService.updateCommerceOrderItem(
+			commerceOrderItem);
+
+		String cdnURL = StringBundler.concat(
+			"http://", RandomTestUtil.randomString(), "/",
+			RandomTestUtil.randomString(), ".png\"",
+			RandomTestUtil.randomString(), "=\"",
+			RandomTestUtil.randomString());
+
+		CPTestUtil.addCDNCPAttachmentFileEntry(
+			cpInstance.getGroupId(), _user.getUserId(),
+			cpInstance.getCPDefinitionId(), cdnURL,
+			RandomTestUtil.randomString());
 
 		String content = "[%COMMERCEORDER_ORDER_ITEMS%]";
 
@@ -145,14 +171,33 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 		Assert.assertTrue(
 			"Commerce order items table is missing.",
 			content.contains("<table>"));
+		Assert.assertFalse(content, content.contains(cdnURL));
+		Assert.assertTrue(
+			content, content.contains(HtmlUtil.escapeAttribute(cdnURL)));
+
+		for (String value : new String[] {name, sku}) {
+			Assert.assertFalse(content, content.contains(value));
+			Assert.assertTrue(
+				content, content.contains(HtmlUtil.escape(value)));
+		}
 	}
 
 	@Rule
 	public FrutillaRule frutillaRule = new FrutillaRule();
 
+	private String _getMarkup() {
+		return StringBundler.concat(
+			"<b>", RandomTestUtil.randomString(), "</b> & '\"");
+	}
+
 	private AccountEntry _accountEntry;
+
 	private CommerceChannel _commerceChannel;
 	private CommerceCurrency _commerceCurrency;
+
+	@Inject
+	private CommerceOrderItemLocalService _commerceOrderItemLocalService;
+
 	private Company _company;
 
 	@Inject

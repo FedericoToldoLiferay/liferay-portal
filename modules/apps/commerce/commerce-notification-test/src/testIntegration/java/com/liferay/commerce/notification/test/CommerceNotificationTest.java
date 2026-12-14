@@ -13,17 +13,27 @@ import com.liferay.commerce.account.test.util.CommerceAccountTestUtil;
 import com.liferay.commerce.constants.CommerceOrderConstants;
 import com.liferay.commerce.currency.model.CommerceCurrency;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
+import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
+import com.liferay.commerce.model.CommerceOrderItem;
 import com.liferay.commerce.notification.CommerceNotificationSender;
 import com.liferay.commerce.notification.model.CommerceNotificationQueueEntry;
 import com.liferay.commerce.notification.model.CommerceNotificationTemplate;
 import com.liferay.commerce.notification.service.CommerceNotificationQueueEntryLocalService;
+import com.liferay.commerce.notification.service.CommerceNotificationTemplateLocalService;
 import com.liferay.commerce.notification.test.util.CommerceNotificationQueueEntryTestUtil;
 import com.liferay.commerce.notification.test.util.CommerceNotificationTestUtil;
+import com.liferay.commerce.order.CommerceDefinitionTermContributor;
 import com.liferay.commerce.product.constants.CommerceChannelConstants;
+import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
+import com.liferay.commerce.product.test.util.CPTestUtil;
+import com.liferay.commerce.service.CommerceAddressLocalService;
+import com.liferay.commerce.service.CommerceOrderItemLocalService;
+import com.liferay.commerce.service.CommerceOrderLocalService;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -43,10 +53,15 @@ import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+
+import java.math.BigDecimal;
 
 import java.util.Collections;
 import java.util.List;
@@ -514,6 +529,160 @@ public class CommerceNotificationTest {
 	}
 
 	@Test
+	public void testOrderPlacedNotificationWithMarkupInTermValues()
+		throws Exception {
+
+		String accountEntryName = _getMarkup();
+
+		_accountEntry = CommerceAccountTestUtil.addBusinessAccountEntry(
+			_user.getUserId(), accountEntryName,
+			RandomTestUtil.randomString() + "@liferay.com",
+			RandomTestUtil.randomString(), new long[] {_user.getUserId()}, null,
+			_serviceContext);
+
+		_commerceNotificationTemplate =
+			_commerceNotificationTemplateLocalService.
+				addCommerceNotificationTemplate(
+					_serviceContext.getUserId(),
+					_serviceContext.getScopeGroupId(),
+					RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(),
+					RandomTestUtil.randomString() + "@liferay.com",
+					RandomTestUtil.randomLocaleStringMap(),
+					RandomTestUtil.randomString() + "@liferay.com", null, null,
+					CommerceOrderConstants.ORDER_NOTIFICATION_PLACED, true,
+					HashMapBuilder.put(
+						LocaleUtil.getSiteDefault(),
+						"[%ORDER_SHIPPING_ADDRESS%]"
+					).build(),
+					HashMapBuilder.put(
+						LocaleUtil.getSiteDefault(),
+						"<p>[%ORDER_BILLING_ADDRESS%]</p><div>[%ORDER_ITEMS%]" +
+							"</div><p>[%ORDER_SHIPPING_ADDRESS%]</p>"
+					).build(),
+					_serviceContext);
+
+		_commerceOrder = CommerceTestUtil.addB2BCommerceOrder(
+			_group.getGroupId(), _user.getUserId(),
+			_accountEntry.getAccountEntryId(),
+			_commerceCurrency.getCommerceCurrencyId());
+
+		CommerceAddress commerceAddress =
+			CommerceTestUtil.addUserCommerceAddress(
+				_group.getGroupId(), _user.getUserId());
+
+		commerceAddress = _commerceAddressLocalService.updateCommerceAddress(
+			commerceAddress.getExternalReferenceCode(),
+			commerceAddress.getCommerceAddressId(),
+			commerceAddress.getCountryId(), commerceAddress.getRegionId(),
+			_getMarkup(), commerceAddress.getDescription(), _getMarkup(),
+			commerceAddress.getPhoneNumber(), _getMarkup(), _getMarkup(),
+			commerceAddress.getStreet3(), commerceAddress.getSubtype(),
+			commerceAddress.getType(), commerceAddress.getZip(),
+			_serviceContext);
+
+		_commerceOrder.setBillingAddressId(
+			commerceAddress.getCommerceAddressId());
+		_commerceOrder.setShippingAddressId(
+			commerceAddress.getCommerceAddressId());
+
+		_commerceOrder = _commerceOrderLocalService.updateCommerceOrder(
+			_commerceOrder);
+
+		CPInstance cpInstance = CPTestUtil.addCPInstance(_group.getGroupId());
+
+		CommerceTestUtil.updateBackOrderCPDefinitionInventory(
+			cpInstance.getCPDefinition());
+
+		CommerceOrderItem commerceOrderItem =
+			CommerceTestUtil.addCommerceOrderItem(
+				_commerceOrder.getCommerceOrderId(),
+				cpInstance.getCPInstanceId(), BigDecimal.ONE);
+
+		commerceOrderItem.setName(_getMarkup(), LocaleUtil.getSiteDefault());
+		commerceOrderItem.setSku(_getMarkup());
+
+		commerceOrderItem =
+			_commerceOrderItemLocalService.updateCommerceOrderItem(
+				commerceOrderItem);
+
+		_commerceOrder = _commerceOrderLocalService.getCommerceOrder(
+			_commerceOrder.getCommerceOrderId());
+
+		_commerceNotificationSender.sendNotifications(
+			_group.getGroupId(), _user.getUserId(),
+			CommerceOrderConstants.ORDER_NOTIFICATION_PLACED, _commerceOrder);
+
+		Assert.assertEquals(
+			1,
+			CommerceNotificationQueueEntryTestUtil.
+				getCommerceNotificationQueueEntriesCount(_group.getGroupId()));
+
+		List<CommerceNotificationQueueEntry> commerceNotificationQueueEntries =
+			CommerceNotificationQueueEntryTestUtil.
+				getCommerceNotificationQueueEntries(
+					_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS,
+					null);
+
+		CommerceNotificationQueueEntry commerceNotificationQueueEntry =
+			commerceNotificationQueueEntries.get(0);
+
+		String queueEntryBody = commerceNotificationQueueEntry.getBody();
+
+		for (String value :
+				new String[] {
+					commerceAddress.getCity(), commerceAddress.getName(),
+					commerceAddress.getStreet1(), commerceAddress.getStreet2(),
+					commerceOrderItem.getName(LocaleUtil.getSiteDefault()),
+					commerceOrderItem.getSku()
+				}) {
+
+			Assert.assertFalse(queueEntryBody, queueEntryBody.contains(value));
+			Assert.assertTrue(
+				queueEntryBody,
+				queueEntryBody.contains(HtmlUtil.escape(value)));
+		}
+
+		String subject = commerceNotificationQueueEntry.getSubject();
+
+		Assert.assertTrue(
+			subject, subject.startsWith(commerceAddress.getName()));
+
+		Assert.assertEquals(
+			HtmlUtil.escape(accountEntryName),
+			_commerceDefinitionTermContributor.getFilledTerm(
+				"[%ORDER_CREATOR%]", _commerceOrder,
+				LocaleUtil.getSiteDefault()));
+
+		_commerceOrder.setExternalReferenceCode(_getMarkup());
+
+		_commerceOrder = _commerceOrderLocalService.updateCommerceOrder(
+			_commerceOrder);
+
+		Assert.assertEquals(
+			HtmlUtil.escape(_commerceOrder.getExternalReferenceCode()),
+			_commerceDefinitionTermContributor.getFilledTerm(
+				"[%ORDER_EXTERNAL_REFERENCE_CODE%]", _commerceOrder,
+				LocaleUtil.getSiteDefault()));
+
+		_user.setFirstName(_getMarkup());
+		_user.setLastName(_getMarkup());
+
+		_user = _userLocalService.updateUser(_user);
+
+		Assert.assertEquals(
+			HtmlUtil.escape(_user.getFirstName()),
+			_commerceDefinitionTermContributor.getFilledTerm(
+				"[%ORDER_CREATOR_USER_FIRST_NAME%]", _commerceOrder,
+				LocaleUtil.getSiteDefault()));
+		Assert.assertEquals(
+			HtmlUtil.escape(_user.getLastName()),
+			_commerceDefinitionTermContributor.getFilledTerm(
+				"[%ORDER_CREATOR_USER_LAST_NAME%]", _commerceOrder,
+				LocaleUtil.getSiteDefault()));
+	}
+
+	@Test
 	public void testUserGroupRecipient() throws Exception {
 		_setUpAccountAdministrator();
 
@@ -539,6 +708,11 @@ public class CommerceNotificationTest {
 			1,
 			CommerceNotificationQueueEntryTestUtil.
 				getCommerceNotificationQueueEntriesCount(_group.getGroupId()));
+	}
+
+	private String _getMarkup() {
+		return StringBundler.concat(
+			"<b>", RandomTestUtil.randomString(), "</b> & '\"");
 	}
 
 	private void _setUpAccountAdministrator() throws Exception {
@@ -634,6 +808,9 @@ public class CommerceNotificationTest {
 	private Role _accountAdminRole;
 	private AccountEntry _accountEntry;
 
+	@Inject
+	private CommerceAddressLocalService _commerceAddressLocalService;
+
 	@DeleteAfterTestRun
 	private CommerceChannel _commerceChannel;
 
@@ -642,6 +819,13 @@ public class CommerceNotificationTest {
 
 	@DeleteAfterTestRun
 	private CommerceCurrency _commerceCurrency;
+
+	@Inject(
+		filter = "component.name=com.liferay.commerce.internal.order.term.contributor.CommerceOrderCommerceDefinitionTermContributor",
+		type = CommerceDefinitionTermContributor.class
+	)
+	private CommerceDefinitionTermContributor
+		_commerceDefinitionTermContributor;
 
 	@Inject
 	private CommerceNotificationQueueEntryLocalService
@@ -653,8 +837,18 @@ public class CommerceNotificationTest {
 	@DeleteAfterTestRun
 	private CommerceNotificationTemplate _commerceNotificationTemplate;
 
+	@Inject
+	private CommerceNotificationTemplateLocalService
+		_commerceNotificationTemplateLocalService;
+
 	@DeleteAfterTestRun
 	private CommerceOrder _commerceOrder;
+
+	@Inject
+	private CommerceOrderItemLocalService _commerceOrderItemLocalService;
+
+	@Inject
+	private CommerceOrderLocalService _commerceOrderLocalService;
 
 	private boolean _createdAdminRole;
 	private boolean _createdOrderManagerRole;
