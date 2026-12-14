@@ -215,12 +215,12 @@ public class SpeedwellSiteInitializerTest {
 			_group.getGroupId());
 
 		AssetCategory parentAssetCategory = _addAssetCategory(
-			_PARENT_CATEGORY_NAME,
+			_CATEGORY_NAME_PARENT,
 			AssetCategoryConstants.DEFAULT_PARENT_CATEGORY_ID,
 			assetVocabulary.getVocabularyId());
 
 		_addAssetCategory(
-			_CHILD_CATEGORY_NAME, parentAssetCategory.getCategoryId(),
+			_CATEGORY_NAME_CHILD, parentAssetCategory.getCategoryId(),
 			assetVocabulary.getVocabularyId());
 
 		MockHttpServletRequest mockHttpServletRequest =
@@ -247,12 +247,11 @@ public class SpeedwellSiteInitializerTest {
 			Collections.singletonList(parentAssetCategory), _group.getGroupId(),
 			mockHttpServletRequest, new MockHttpServletResponse(), false);
 
+		Assert.assertTrue(html.contains(HtmlUtil.escape(_CATEGORY_NAME_CHILD)));
+		Assert.assertFalse(html.contains(_CATEGORY_NAME_CHILD));
 		Assert.assertTrue(
-			html, html.contains(HtmlUtil.escape(_CHILD_CATEGORY_NAME)));
-		Assert.assertTrue(
-			html, html.contains(HtmlUtil.escape(_PARENT_CATEGORY_NAME)));
-		Assert.assertFalse(html, html.contains(_CHILD_CATEGORY_NAME));
-		Assert.assertFalse(html, html.contains(_PARENT_CATEGORY_NAME));
+			html.contains(HtmlUtil.escape(_CATEGORY_NAME_PARENT)));
+		Assert.assertFalse(html.contains(_CATEGORY_NAME_PARENT));
 	}
 
 	@Rule
@@ -300,9 +299,9 @@ public class SpeedwellSiteInitializerTest {
 		return null;
 	}
 
-	private static final String _CHILD_CATEGORY_NAME = "<b id=\"child\">";
+	private static final String _CATEGORY_NAME_CHILD = "<b id=\"child\">";
 
-	private static final String _PARENT_CATEGORY_NAME = "<b id=\"parent\">";
+	private static final String _CATEGORY_NAME_PARENT = "<b id=\"parent\">";
 
 	@Inject
 	private AssetCategoryLocalService _assetCategoryLocalService;

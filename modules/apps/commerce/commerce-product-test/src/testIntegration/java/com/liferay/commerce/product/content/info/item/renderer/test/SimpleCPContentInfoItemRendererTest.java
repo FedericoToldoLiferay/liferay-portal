@@ -93,8 +93,8 @@ public class SimpleCPContentInfoItemRendererTest {
 			RandomTestUtil.randomString());
 
 		CPTestUtil.addCDNCPAttachmentFileEntry(
-			commerceCatalog.getGroupId(), TestPropsValues.getUserId(),
-			cpDefinition.getCPDefinitionId(), cdnURL);
+			cdnURL, cpDefinition.getCPDefinitionId(),
+			commerceCatalog.getGroupId(), TestPropsValues.getUserId());
 
 		Group group = GroupTestUtil.addGroup();
 
@@ -155,10 +155,9 @@ public class SimpleCPContentInfoItemRendererTest {
 		String content = unsyncStringWriter.toString();
 
 		Assert.assertTrue(
-			content,
 			content.contains(
 				"src=\"" + HtmlUtil.escapeAttribute(cdnURL) + "\""));
-		Assert.assertFalse(content, content.contains(cdnURL));
+		Assert.assertFalse(content.contains(cdnURL));
 	}
 
 	@Rule

@@ -139,8 +139,8 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 			RandomTestUtil.randomString());
 
 		CPTestUtil.addCDNCPAttachmentFileEntry(
-			cpInstance.getGroupId(), _user.getUserId(),
-			cpInstance.getCPDefinitionId(), cdnURL);
+			cdnURL, cpInstance.getCPDefinitionId(), cpInstance.getGroupId(),
+			_user.getUserId());
 
 		String content = "[%COMMERCEORDER_ORDER_ITEMS%]";
 
@@ -171,19 +171,20 @@ public class CommerceOrderItemsNotificationTermEvaluatorTest {
 		Assert.assertTrue(
 			"Commerce order items table is missing.",
 			content.contains("<table>"));
-		Assert.assertFalse(content, content.contains(cdnURL));
-		Assert.assertTrue(
-			content, content.contains(HtmlUtil.escapeAttribute(cdnURL)));
+		Assert.assertFalse(content.contains(cdnURL));
+		Assert.assertTrue(content.contains(HtmlUtil.escapeAttribute(cdnURL)));
 
-		for (String value : new String[] {name, sku}) {
-			Assert.assertFalse(content, content.contains(value));
-			Assert.assertTrue(
-				content, content.contains(HtmlUtil.escape(value)));
-		}
+		_assertEscaped(content, name);
+		_assertEscaped(content, sku);
 	}
 
 	@Rule
 	public FrutillaRule frutillaRule = new FrutillaRule();
+
+	private void _assertEscaped(String content, String value) {
+		Assert.assertFalse(content.contains(value));
+		Assert.assertTrue(content.contains(HtmlUtil.escape(value)));
+	}
 
 	private String _getMarkup() {
 		return StringBundler.concat(

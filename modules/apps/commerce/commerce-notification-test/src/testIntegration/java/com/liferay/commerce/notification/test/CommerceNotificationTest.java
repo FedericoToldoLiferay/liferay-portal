@@ -629,24 +629,18 @@ public class CommerceNotificationTest {
 
 		String queueEntryBody = commerceNotificationQueueEntry.getBody();
 
-		for (String value :
-				new String[] {
-					commerceAddress.getCity(), commerceAddress.getName(),
-					commerceAddress.getStreet1(), commerceAddress.getStreet2(),
-					commerceOrderItem.getName(LocaleUtil.getSiteDefault()),
-					commerceOrderItem.getSku()
-				}) {
-
-			Assert.assertFalse(queueEntryBody, queueEntryBody.contains(value));
-			Assert.assertTrue(
-				queueEntryBody,
-				queueEntryBody.contains(HtmlUtil.escape(value)));
-		}
+		_assertEscaped(queueEntryBody, commerceAddress.getCity());
+		_assertEscaped(queueEntryBody, commerceAddress.getName());
+		_assertEscaped(queueEntryBody, commerceAddress.getStreet1());
+		_assertEscaped(queueEntryBody, commerceAddress.getStreet2());
+		_assertEscaped(
+			queueEntryBody,
+			commerceOrderItem.getName(LocaleUtil.getSiteDefault()));
+		_assertEscaped(queueEntryBody, commerceOrderItem.getSku());
 
 		String subject = commerceNotificationQueueEntry.getSubject();
 
-		Assert.assertTrue(
-			subject, subject.startsWith(commerceAddress.getName()));
+		Assert.assertTrue(subject.startsWith(commerceAddress.getName()));
 
 		Assert.assertEquals(
 			HtmlUtil.escape(accountEntryName),
@@ -708,6 +702,11 @@ public class CommerceNotificationTest {
 			1,
 			CommerceNotificationQueueEntryTestUtil.
 				getCommerceNotificationQueueEntriesCount(_group.getGroupId()));
+	}
+
+	private void _assertEscaped(String queueEntryBody, String value) {
+		Assert.assertFalse(queueEntryBody.contains(value));
+		Assert.assertTrue(queueEntryBody.contains(HtmlUtil.escape(value)));
 	}
 
 	private String _getMarkup() {

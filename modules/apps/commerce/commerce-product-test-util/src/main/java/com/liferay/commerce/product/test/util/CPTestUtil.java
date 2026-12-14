@@ -123,7 +123,7 @@ public class CPTestUtil {
 	}
 
 	public static CPAttachmentFileEntry addCDNCPAttachmentFileEntry(
-			long groupId, long userId, long cpDefinitionId, String cdnURL)
+			String cdnURL, long cpDefinitionId, long groupId, long userId)
 		throws PortalException {
 
 		Calendar calendar = CalendarFactoryUtil.getCalendar();

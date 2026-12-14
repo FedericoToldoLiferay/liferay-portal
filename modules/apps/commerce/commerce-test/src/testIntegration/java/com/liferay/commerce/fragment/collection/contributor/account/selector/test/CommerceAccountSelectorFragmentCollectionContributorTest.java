@@ -62,11 +62,10 @@ public class CommerceAccountSelectorFragmentCollectionContributorTest {
 			JSONUtil.put("defaultPanelKey", _VALUE));
 
 		Assert.assertTrue(
-			html,
 			html.contains(
 				"data-active-panel-key=\"" + HtmlUtil.escapeAttribute(_VALUE) +
 					"\""));
-		Assert.assertFalse(html, html.contains(_VALUE));
+		Assert.assertFalse(html.contains(_VALUE));
 	}
 
 	@Test
@@ -80,15 +79,13 @@ public class CommerceAccountSelectorFragmentCollectionContributorTest {
 			));
 
 		Assert.assertTrue(
-			html,
 			html.contains(
 				"data-panel-key=\"" + HtmlUtil.escapeAttribute(_VALUE) + "\""));
 		Assert.assertTrue(
-			html,
 			html.contains(
 				"data-panel-title=\"" + HtmlUtil.escapeAttribute(_VALUE) +
 					"\""));
-		Assert.assertFalse(html, html.contains(_VALUE));
+		Assert.assertFalse(html.contains(_VALUE));
 	}
 
 	private String _processFragmentEntryLinkHTML(
