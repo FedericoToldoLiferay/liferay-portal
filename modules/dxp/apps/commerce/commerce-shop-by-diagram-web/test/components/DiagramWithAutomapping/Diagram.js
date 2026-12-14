@@ -30,15 +30,44 @@ const svgContent = `
     </svg>
 `;
 
+const svgContentWithUnsupportedMarkup = `
+    <svg xmlns="http://www.w3.org/2000/svg">
+        <rect onclick="handle()" width="10" />
+        <rect onclick='handle()' width="10" />
+        <rect onclick=handle() width="10" />
+        <rect
+            ONMOUSEOVER='handle()' width="10" />
+        <animate attributeName='x' dur='1s' onbegin='handle()' />
+        <a href="javascript:handle()"><circle r="1" /></a>
+        <a xlink:href='javascript:handle()'><circle r="1" /></a>
+        <foreignObject><div>unsupported</div></foreignObject>
+        <script>handle();</script>
+        <g class="sequences">
+            <text>first</text>
+            <text>second</text>
+        </g>
+        <g id="Livello_Testi">
+            <text>third</text>
+        </g>
+        <g id="MTEXT_1">
+            <text>fourth</text>
+        </g>
+    </svg>
+`;
+
 describe('Diagram', () => {
+	let imageContent;
+
 	beforeEach(() => {
+		imageContent = svgContent;
+
 		fetchMock.mockGlobal();
 
 		mockCommonEndpoints();
 
 		fetchMock.route(defaultDiagramProps.imageURL, () => {
 			return {
-				body: svgContent,
+				body: imageContent,
 				headers: new Headers({'Content-Type': 'text/html'}),
 			};
 		});
@@ -145,6 +174,70 @@ describe('Diagram', () => {
 			expect(typeInput.value).toBe(skuMappedProduct.type);
 
 			expect(quantityInput).not.toBeInTheDocument();
+		});
+	});
+
+	describe('SVG Renderer with unsupported markup', () => {
+		let diagram;
+
+		beforeEach(async () => {
+			imageContent = svgContentWithUnsupportedMarkup;
+
+			await act(async () => {
+				diagram = await render(
+					<Diagram {...defaultDiagramProps} isAdmin={true} />
+				);
+			});
+
+			await waitFor(async () =>
+				diagram.container.querySelector('.sequences')
+			);
+		});
+
+		afterEach(() => {
+			diagram?.unmount();
+		});
+
+		it('must remove event handler attributes regardless of quoting and case', () => {
+			const elements = diagram.container.querySelectorAll('svg, svg *');
+
+			expect(elements.length).toBeGreaterThan(0);
+
+			elements.forEach((element) => {
+				Array.from(element.attributes).forEach((attribute) => {
+					expect(attribute.name.toLowerCase()).not.toMatch(/^on/);
+				});
+			});
+		});
+
+		it('must remove unsupported elements and URLs', () => {
+			const svg = diagram.container.querySelector('svg');
+
+			expect(svg.querySelector('foreignObject, script')).toBeNull();
+
+			const links = svg.querySelectorAll('a');
+
+			expect(links.length).toBe(2);
+
+			links.forEach((link) => {
+				expect(link.getAttribute('href')).toBeNull();
+				expect(link.getAttribute('xlink:href')).toBeNull();
+			});
+
+			expect(svg.innerHTML).not.toContain('handle()');
+		});
+
+		it('must keep the pins', () => {
+			expect(
+				diagram.container.querySelectorAll(
+					defaultDiagramProps.pinsCSSSelectors
+				).length
+			).toBe(2);
+			expect(
+				diagram.container.querySelectorAll(
+					'#Livello_Testi > text,[id*=MTEXT] > text'
+				).length
+			).toBe(2);
 		});
 	});
 
